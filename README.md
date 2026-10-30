@@ -93,7 +93,6 @@ naming the action that answers it and what the framework guarantees there.
     contact: routeBinding(schema.contacts, { ownedBy: 'userId' }),
     company: routeBinding(schema.companies, { ownedBy: 'userId' }),
     activity: routeBinding(schema.activities, { ownedBy: 'userId' }),
-    session: routeBinding(schema.session, { ownedBy: 'userId' }),
   },
   ```
 
@@ -248,10 +247,11 @@ bun run check
 ```
 
 `check` runs the type check, the framework's lint rules (`oxlint`) and the
-tests. The tests send requests through the app, signing in through the real
-registration form, each against a D1 database of its own in Miniflare, in
-process. On GitHub, `.github/workflows/check.yml` runs it for each push to
-`main` and each pull request.
+tests. The tests send requests through the app, signed in as a member with
+`signedIn` or as a guest through the real Start the demo button, each against
+a D1 database of its own in Miniflare, in process. On GitHub,
+`.github/workflows/check.yml` runs it for each push to `main` and each pull
+request.
 
 ## Changing the database
 
