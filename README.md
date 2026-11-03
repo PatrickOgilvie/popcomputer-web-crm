@@ -252,7 +252,10 @@ which `bun install` patches in, so an Effect that is neither yielded nor
 assigned fails it. The tests send requests through the app, signed in as a
 member with `signedIn` or as a guest through the real Start the demo
 button, each against a D1 database of its own in Miniflare, in process.
-`bun run mutate` plants small bugs in the `src/` lines a change touches and
+`test/requests.test.ts` sends generated requests to every route, as a
+visitor and as two members, opens every page as each member, and checks
+that none sees or changes another's records; `bun run fuzz` sends 5,000 of
+them from a new seed. `bun run mutate` plants small bugs in the `src/` lines a change touches and
 lists the ones no test catches, as the framework's `docs/mutation.md`
 explains. On GitHub, `.github/workflows/check.yml` runs `check` for each
 push to `main` and each pull request.
