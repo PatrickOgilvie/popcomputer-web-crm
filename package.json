@@ -35,7 +35,7 @@
     "@dnd-kit/sortable": "10.0.0",
     "@dnd-kit/utilities": "3.2.2",
     "@inertiajs/react": "3.9.1",
-    "@popcomputer/web": "^1.13.0",
+    "@popcomputer/web": "^1.13.1",
     "better-auth": "1.7.10",
     "clsx": "^2.1.1",
     "drizzle-orm": "0.45.4",
