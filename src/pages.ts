@@ -49,7 +49,7 @@ export const Deal = dealFields.mapFields((fields) => ({
 export const ContactRow = contactFields.mapFields((fields) => ({
   ...Struct.pick(fields, ['id', 'name', 'email', 'phone', 'title', 'companyId', 'updatedAt']),
   companyName: S.NullOr(S.String),
-  openDealCount: S.Number,
+  openDealCount: S.Int,
 }))
 
 export const ContactSummary = contactFields.mapFields(Struct.pick(['id', 'name', 'email', 'phone', 'title']))
@@ -61,9 +61,9 @@ export const Contact = contactFields.mapFields((fields) => ({
 
 export const CompanyRow = companyFields.mapFields((fields) => ({
   ...Struct.pick(fields, ['id', 'name', 'website', 'industry', 'updatedAt']),
-  contactCount: S.Number,
-  openDealCount: S.Number,
-  openDealValue: S.Number,
+  contactCount: S.Int,
+  openDealCount: S.Int,
+  openDealValue: S.Int,
 }))
 
 export const Company = companyFields.mapFields(
@@ -80,7 +80,7 @@ export const ActivityWithSubject = activityFields.mapFields((fields) => ({
   subject: S.NullOr(S.Struct({ type: S.Literals(['deal', 'contact', 'company']), id: S.String, name: S.String })),
 }))
 
-export const StageTotal = S.Struct({ stage: DealStage, count: S.Number, value: S.Number })
+export const StageTotal = S.Struct({ stage: DealStage, count: S.Int, value: S.Int })
 
 const Prefill = S.Struct({ stage: DealStage, companyId: S.NullOr(S.String), contactId: S.NullOr(S.String) })
 
@@ -88,22 +88,22 @@ export const pages = {
   'Auth/Login': S.Struct({}),
   Dashboard: S.Struct({
     stages: S.Array(StageTotal),
-    wonLast30Days: S.Struct({ count: S.Number, value: S.Number }),
+    wonLast30Days: S.Struct({ count: S.Int, value: S.Int }),
     closingSoon: S.Array(DealCard),
     upcomingTasks: S.Array(ActivityWithSubject),
     recentActivity: S.Array(ActivityWithSubject),
-    contactCount: S.Number,
-    companyCount: S.Number,
+    contactCount: S.Int,
+    companyCount: S.Int,
   }),
   'Deals/Board': S.Struct({ deals: S.Array(DealCard) }),
   'Deals/Create': S.Struct({ companies: S.Array(CompanyOption), contacts: S.Array(ContactOption), prefill: Prefill }),
   'Deals/Show': S.Struct({ deal: Deal, activities: S.Array(Activity) }),
   'Deals/Edit': S.Struct({ deal: Deal, companies: S.Array(CompanyOption), contacts: S.Array(ContactOption) }),
-  'Contacts/Index': S.Struct({ contacts: S.Array(ContactRow), q: S.NullOr(S.String), total: S.Number }),
+  'Contacts/Index': S.Struct({ contacts: S.Array(ContactRow), q: S.NullOr(S.String), total: S.Int }),
   'Contacts/Create': S.Struct({ companies: S.Array(CompanyOption), prefill: S.Struct({ companyId: S.NullOr(S.String) }) }),
   'Contacts/Show': S.Struct({ contact: Contact, deals: S.Array(DealSummary), activities: S.Array(Activity) }),
   'Contacts/Edit': S.Struct({ contact: Contact, companies: S.Array(CompanyOption) }),
-  'Companies/Index': S.Struct({ companies: S.Array(CompanyRow), q: S.NullOr(S.String), total: S.Number }),
+  'Companies/Index': S.Struct({ companies: S.Array(CompanyRow), q: S.NullOr(S.String), total: S.Int }),
   'Companies/Create': S.Struct({}),
   'Companies/Show': S.Struct({
     company: Company,
@@ -115,7 +115,7 @@ export const pages = {
   'Tasks/Index': S.Struct({
     tasks: S.Array(ActivityWithSubject),
     show: S.Literals(['open', 'done']),
-    openCount: S.Number,
-    doneCount: S.Number,
+    openCount: S.Int,
+    doneCount: S.Int,
   }),
 }
