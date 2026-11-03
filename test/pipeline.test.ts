@@ -137,6 +137,25 @@ describe('the pipeline', () => {
     expect((await columns(browser)).proposal).toEqual(['Rollout, phase 1', 'Already there'])
   })
 
+  test('editing a deal in its own stage keeps its place in the column', async () => {
+    const browser = await member(await freshEnv(), 'Ada')
+    await createDeal(browser, { title: 'C' })
+    const b = await createDeal(browser, { title: 'B' })
+    await createDeal(browser, { title: 'A' })
+
+    await browser.request(href(paths.deal, { deal: b }), send('PUT', {
+      title: 'B, renamed',
+      value: 2000,
+      stage: 'lead',
+      expectedCloseOn: null,
+      companyId: null,
+      contactId: null,
+      notes: null,
+    }))
+
+    expect((await columns(browser)).lead).toEqual(['A', 'B, renamed', 'C'])
+  })
+
   test('deleting a deal takes it off the board', async () => {
     const browser = await member(await freshEnv(), 'Ada')
     const id = await createDeal(browser)
