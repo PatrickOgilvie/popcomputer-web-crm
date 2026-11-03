@@ -18,11 +18,11 @@ than the template's projects.
 
 ```ts
 // src/actions/deals.ts: a card dropped on the board
-export const moveDeal = action(
+// Its input is declared, so a move that fails validation never reaches the handler.
+export const moveDeal = action(form(DealMove, { page: paths.pipeline }), ({ stage, beforeId }) =>
   Effect.gen(function* () {
     // Only its owner's: the binding is ownedBy 'userId', so another member's is a 404.
     const deal = yield* bound('deal')
-    const { stage, beforeId } = yield* validateRequest(DealMove)
     // ...the column's order, with the deal in its new place...
 
     // The whole column is numbered again in one batch: all of it lands, or none.

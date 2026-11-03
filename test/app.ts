@@ -44,10 +44,11 @@ export function asksToSignIn(res: Response): boolean {
 export const visit: RequestInit = { headers: { 'X-Inertia': 'true' } }
 
 /**
- * A member with an empty CRM: a user row of their own, signed in as their
- * session would sign them in. Each member's browser shares `env`'s database.
+ * A member with an empty CRM: a user row of their own, and the env their
+ * requests are signed in with, as their session would sign them in. It shares
+ * `env`'s database.
  */
-export async function member(env: Env, name: string): Promise<TestBrowser> {
+export async function memberEnv(env: Env, name: string): Promise<Env> {
   if (env.DB === undefined) throw new Error('The test env has no DB.')
   const now = new Date()
   const row = {
@@ -72,7 +73,25 @@ export async function member(env: Env, name: string): Promise<TestBrowser> {
     userAgent: null,
   }
 
-  return testBrowser(app, testEnv(signedIn({ user: row, session }), env))
+  return testEnv(signedIn({ user: row, session }), env)
+}
+
+/** A member with an empty CRM, in a browser of their own. Each member's browser shares `env`'s database. */
+export async function member(env: Env, name: string): Promise<TestBrowser> {
+  return testBrowser(app, await memberEnv(env, name))
+}
+
+/**
+ * The same visitor in a browser that sends no Referer, as one whose privacy
+ * settings withhold it does, so a form it posts names no page it came from.
+ * `env` is the one the browser was made with: a member's, from `memberEnv`.
+ */
+export function withoutReferer(browser: TestBrowser, env: Env): TestBrowser {
+  const other = testBrowser(app, env)
+
+  for (const [name, value] of browser.cookies) other.setCookie(name, value)
+
+  return other
 }
 
 /** A visitor who starts the demo: a guest of their own, with the sample CRM. */

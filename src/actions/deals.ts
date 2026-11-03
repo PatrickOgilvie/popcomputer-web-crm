@@ -9,9 +9,9 @@ import {
   dbMutation,
   dbQuery,
   flash,
+  form,
   redirect,
   render,
-  validateRequest,
 } from '@popcomputer/web/effect'
 import { DealForm, DealMove, DealPrefill, type DealStage } from '../forms'
 import { paths } from '../paths'
@@ -88,10 +88,9 @@ export const showBoard = action(
   })
 )
 
-export const newDeal = action(
+export const newDeal = action(form(DealPrefill), (prefill) =>
   Effect.gen(function* () {
     const auth = yield* authorize()
-    const prefill = yield* validateRequest(DealPrefill)
     const options = yield* dealFormOptions(auth.user.id)
 
     return yield* render('Deals/Create', {
@@ -101,10 +100,11 @@ export const newDeal = action(
   })
 )
 
-export const createDeal = action(
+// A form that fails validation goes back to the page it was sent from, with
+// its errors; `page` names that page for a request whose Referer doesn't.
+export const createDeal = action(form(DealForm, { page: paths.newDeal }), (input) =>
   Effect.gen(function* () {
     const auth = yield* authorize()
-    const input = yield* validateRequest(DealForm)
     const now = DateTime.toDateUtc(yield* DateTime.now)
     const [created] = yield* dbMutation((db) =>
       db.insert(deals)
@@ -154,10 +154,9 @@ export const editDeal = action(
 const closedAtFor = (deal: typeof deals.$inferSelect, stage: Stage, now: Date): Date | null =>
   isClosed(stage) ? (isClosed(deal.stage) && deal.closedAt !== null ? deal.closedAt : now) : null
 
-export const updateDeal = action(
+export const updateDeal = action(form(DealForm, { page: paths.editDeal }), (input) =>
   Effect.gen(function* () {
     const deal = yield* bound('deal')
-    const input = yield* validateRequest(DealForm)
     const now = DateTime.toDateUtc(yield* DateTime.now)
 
     yield* dbMutation((db) =>
@@ -182,10 +181,9 @@ export const updateDeal = action(
  * bottom of the column. The column is numbered again in one batch, so its
  * order holds whatever order the moves arrive in.
  */
-export const moveDeal = action(
+export const moveDeal = action(form(DealMove, { page: paths.pipeline }), ({ stage, beforeId }) =>
   Effect.gen(function* () {
     const deal = yield* bound('deal')
-    const { stage, beforeId } = yield* validateRequest(DealMove)
     const now = DateTime.toDateUtc(yield* DateTime.now)
     const column = yield* dbQuery((db) =>
       db.select({ id: deals.id })

@@ -120,7 +120,8 @@ const ContactsIndex: WebPage<'Contacts/Index'> = ({ contacts, q, total }) => {
 
         <UnderTheHood route="GET /contacts" action="listContacts">
           <Guarantee>
-            The search arrives through <code>validateRequest(Search)</code>, like a form: an unexpected value is a 422.
+            The search is the action’s declared input, <code>form(Search)</code>, read like a form’s fields: an
+            unexpected value is a 422.
           </Guarantee>
           <Guarantee>Its % and _ are matched as themselves, so a search can’t widen itself.</Guarantee>
           <Guarantee>Every read is scoped to the signed-in member.</Guarantee>

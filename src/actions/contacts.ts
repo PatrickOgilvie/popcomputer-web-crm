@@ -7,9 +7,9 @@ import {
   dbMutation,
   dbQuery,
   flash,
+  form,
   redirect,
   render,
-  validateRequest,
 } from '@popcomputer/web/effect'
 import { ContactForm, ContactPrefill, Search } from '../forms'
 import { paths } from '../paths'
@@ -42,10 +42,9 @@ const contactWithCompany = (contact: typeof contacts.$inferSelect) =>
   })
 
 /** The member's contacts, or those whose name, email, title or company matches the search. */
-export const listContacts = action(
+export const listContacts = action(form(Search), ({ q }) =>
   Effect.gen(function* () {
     const auth = yield* authorize()
-    const { q } = yield* validateRequest(Search)
     const own = eq(contacts.userId, auth.user.id)
     const pattern = q === null ? null : containing(q)
     const matches = pattern === null
@@ -93,19 +92,17 @@ export const listContacts = action(
   })
 )
 
-export const newContact = action(
+export const newContact = action(form(ContactPrefill), (prefill) =>
   Effect.gen(function* () {
     const auth = yield* authorize()
-    const prefill = yield* validateRequest(ContactPrefill)
 
     return yield* render('Contacts/Create', { companies: yield* companyOptions(auth.user.id), prefill })
   })
 )
 
-export const createContact = action(
+export const createContact = action(form(ContactForm, { page: paths.newContact }), (input) =>
   Effect.gen(function* () {
     const auth = yield* authorize()
-    const input = yield* validateRequest(ContactForm)
     const [created] = yield* dbMutation((db) =>
       db.insert(contacts).values({ ...input, userId: auth.user.id }).returning({ id: contacts.id })
     ).pipe(ownerFieldErrors)
@@ -142,10 +139,9 @@ export const editContact = action(
   })
 )
 
-export const updateContact = action(
+export const updateContact = action(form(ContactForm, { page: paths.editContact }), (input) =>
   Effect.gen(function* () {
     const contact = yield* bound('contact')
-    const input = yield* validateRequest(ContactForm)
     const updatedAt = DateTime.toDateUtc(yield* DateTime.now)
 
     yield* dbMutation((db) =>

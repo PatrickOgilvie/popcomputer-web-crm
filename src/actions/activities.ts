@@ -8,9 +8,9 @@ import {
   dbMutation,
   dbQuery,
   flash,
+  form,
   redirect,
   render,
-  validateRequest,
 } from '@popcomputer/web/effect'
 import { ActivityForm, TaskCompletion, TaskFilter, TaskForm } from '../forms'
 import { paths } from '../paths'
@@ -31,10 +31,8 @@ const logged = {
  * Logs the form's activity on the record the route names. The subject and
  * its owner come from the bound record, never from the form.
  */
-export const logActivity = (userId: string, subject: Subject) =>
+export const logActivity = (input: typeof ActivityForm.Type, userId: string, subject: Subject) =>
   Effect.gen(function* () {
-    const input = yield* validateRequest(ActivityForm)
-
     yield* dbMutation((db) =>
       db.insert(activities).values({
         ...subject,
@@ -47,38 +45,37 @@ export const logActivity = (userId: string, subject: Subject) =>
     yield* flash('success', logged[input.kind])
   })
 
-export const logDealActivity = action(
+export const logDealActivity = action(form(ActivityForm, { page: paths.deal }), (input) =>
   Effect.gen(function* () {
     const deal = yield* bound('deal')
-    yield* logActivity(deal.userId, { dealId: deal.id })
+    yield* logActivity(input, deal.userId, { dealId: deal.id })
 
     return yield* redirect(paths.deal, { deal: deal.id })
   })
 )
 
-export const logContactActivity = action(
+export const logContactActivity = action(form(ActivityForm, { page: paths.contact }), (input) =>
   Effect.gen(function* () {
     const contact = yield* bound('contact')
-    yield* logActivity(contact.userId, { contactId: contact.id })
+    yield* logActivity(input, contact.userId, { contactId: contact.id })
 
     return yield* redirect(paths.contact, { contact: contact.id })
   })
 )
 
-export const logCompanyActivity = action(
+export const logCompanyActivity = action(form(ActivityForm, { page: paths.company }), (input) =>
   Effect.gen(function* () {
     const company = yield* bound('company')
-    yield* logActivity(company.userId, { companyId: company.id })
+    yield* logActivity(input, company.userId, { companyId: company.id })
 
     return yield* redirect(paths.company, { company: company.id })
   })
 )
 
 /** Every task the member has, open ones by due day, done ones newest first. */
-export const listTasks = action(
+export const listTasks = action(form(TaskFilter), ({ show }) =>
   Effect.gen(function* () {
     const auth = yield* authorize()
-    const { show } = yield* validateRequest(TaskFilter)
     const showing = show ?? 'open'
     const ownTasks = and(eq(activities.userId, auth.user.id), eq(activities.kind, 'task'))
 
@@ -101,10 +98,9 @@ export const listTasks = action(
 )
 
 /** A task of the member's own, on no record. */
-export const createTask = action(
+export const createTask = action(form(TaskForm, { page: paths.tasks }), (input) =>
   Effect.gen(function* () {
     const auth = yield* authorize()
-    const input = yield* validateRequest(TaskForm)
 
     yield* dbMutation((db) => db.insert(activities).values({ ...input, userId: auth.user.id, kind: 'task' }))
     yield* flash('success', 'Task added.')
@@ -114,10 +110,9 @@ export const createTask = action(
 )
 
 /** Ticks a task off, or opens it again. Anything but a task stays as it is. */
-export const completeTask = action(
+export const completeTask = action(form(TaskCompletion, { page: paths.tasks }), ({ completed }) =>
   Effect.gen(function* () {
     const activity = yield* bound('activity')
-    const { completed } = yield* validateRequest(TaskCompletion)
     const now = DateTime.toDateUtc(yield* DateTime.now)
 
     yield* dbMutation((db) =>

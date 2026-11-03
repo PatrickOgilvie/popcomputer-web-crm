@@ -7,9 +7,9 @@ import {
   dbMutation,
   dbQuery,
   flash,
+  form,
   redirect,
   render,
-  validateRequest,
 } from '@popcomputer/web/effect'
 import { CompanyForm, Search } from '../forms'
 import { paths } from '../paths'
@@ -18,10 +18,9 @@ import { containing } from './contacts'
 import { dealSummaries, openStages, timeline } from './shared'
 
 /** The member's companies, with their people and open pipeline, or those the search matches. */
-export const listCompanies = action(
+export const listCompanies = action(form(Search), ({ q }) =>
   Effect.gen(function* () {
     const auth = yield* authorize()
-    const { q } = yield* validateRequest(Search)
     const own = eq(companies.userId, auth.user.id)
     const pattern = q === null ? null : containing(q)
     const matches = pattern === null
@@ -80,10 +79,9 @@ export const listCompanies = action(
   })
 )
 
-export const createCompany = action(
+export const createCompany = action(form(CompanyForm, { page: paths.newCompany }), (input) =>
   Effect.gen(function* () {
     const auth = yield* authorize()
-    const input = yield* validateRequest(CompanyForm)
     const [created] = yield* dbMutation((db) =>
       db.insert(companies).values({ ...input, userId: auth.user.id }).returning({ id: companies.id })
     )
@@ -126,10 +124,9 @@ export const editCompany = action(
   })
 )
 
-export const updateCompany = action(
+export const updateCompany = action(form(CompanyForm, { page: paths.editCompany }), (input) =>
   Effect.gen(function* () {
     const company = yield* bound('company')
-    const input = yield* validateRequest(CompanyForm)
     const updatedAt = DateTime.toDateUtc(yield* DateTime.now)
 
     yield* dbMutation((db) =>

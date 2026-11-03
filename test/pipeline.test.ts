@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { href } from '@popcomputer/web/paths'
-import { readPage, type TestBrowser } from '@popcomputer/web/testing'
+import { readPage, testBrowser, type TestBrowser } from '@popcomputer/web/testing'
 import { paths } from '../src/paths'
-import { createCompany, createContact, createDeal, freshEnv, member, send, visit } from './app'
+import { app, createCompany, createContact, createDeal, freshEnv, member, memberEnv, send, visit, withoutReferer } from './app'
 
 async function board(browser: TestBrowser) {
   return (await readPage(await browser.request(paths.pipeline, visit), 'Deals/Board')).props.deals
@@ -52,6 +52,26 @@ describe('the pipeline', () => {
     const form = await readPage(await browser.follow(res), 'Deals/Create')
 
     expect(Object.keys(form.props.errors).sort()).toEqual(['expectedCloseOn', 'stage', 'title', 'value'])
+  })
+
+  test('a deal’s forms sent without a Referer go back to the page each is on, by its action’s page', async () => {
+    const env = await memberEnv(await freshEnv(), 'Ada')
+    const ada = testBrowser(app, env)
+    const id = await createDeal(ada)
+    const blank = { title: '  ', value: 0, stage: 'lead', expectedCloseOn: null, companyId: null, contactId: null, notes: null }
+    const forms = [
+      [paths.pipeline, send('POST', blank), 'Deals/Create', 'title'],
+      [href(paths.deal, { deal: id }), send('PUT', blank), 'Deals/Edit', 'title'],
+      [href(paths.dealStage, { deal: id }), send('PATCH', { stage: 'someday', beforeId: null }), 'Deals/Board', 'stage'],
+      [href(paths.dealActivities, { deal: id }), send('POST', { kind: 'note', body: '  ', dueOn: null }), 'Deals/Show', 'body'],
+    ] as const
+
+    for (const [path, init, page, field] of forms) {
+      const browser = withoutReferer(ada, env)
+      const res = await browser.request(path, init)
+
+      expect((await readPage(await browser.follow(res), page)).props.errors[field]).toBeDefined()
+    }
   })
 
   test('dragging a deal to another stage puts it above the card it was dropped on', async () => {
