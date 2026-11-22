@@ -22,6 +22,7 @@
  * values here.
  */
 import { expect, test } from 'bun:test'
+import type { D1Database } from '@cloudflare/workers-types'
 import { Redacted } from 'effect'
 import {
   brokenPromises,
@@ -41,8 +42,9 @@ import { signedIn, testEnv } from '@popcomputer/web/testing'
 import { routes } from '../src/app'
 import { createDb } from '../src/db'
 import { paths } from '../src/paths'
-import { activities, companies, contacts, deals, user } from '../src/schema'
+import { activities, companies, contacts, deals, rateLimit, user, verification } from '../src/schema'
 import { app, freshEnv } from './app'
+import { databases } from './databases'
 
 /** A UUID, as a form's companyId or contactId must be, ending in `tail`: ada's in ada, grace's in 9ace. */
 const uuid = (tail: string) => `00000000-0000-4000-8000-${tail.padStart(12, '0')}`
@@ -164,22 +166,43 @@ function crossOwnerLinks(rows: Rows): string[] {
   )
 }
 
-/** A D1 database of its own, holding each member's CRM, as the Worker's bindings reach it. */
-async function seeded() {
-  const bindings = await freshEnv()
+// One database for every case of the property, emptied as each starts: a new
+// one takes several times what a request does. Each case still gets bindings
+// of its own from freshEnv(), and with them its own sign-in limiter.
+let shared: D1Database | undefined
+
+/**
+ * A D1 database holding each member's CRM and nothing else, as the Worker's
+ * bindings reach it: one of its own, or `database`, emptied first.
+ */
+async function seeded(database?: D1Database) {
+  const bindings = await freshEnv(database)
 
   if (bindings.DB === undefined) throw new Error('freshEnv gives DB a database.')
 
   const db = createDb(bindings.DB)
   const crm = { ada: crmOf('ada'), grace: crmOf('grace') }
-
-  await db.batch([
+  const seeds = [
     db.insert(user).values([people.ada.user, people.grace.user]),
     db.insert(companies).values([crm.ada.company, crm.grace.company]),
     db.insert(contacts).values([crm.ada.contact, crm.grace.contact]),
     db.insert(deals).values([crm.ada.deal, crm.grace.deal]),
     db.insert(activities).values([...crm.ada.activities, ...crm.grace.activities]),
-  ])
+  ] as const
+
+  if (database === undefined) {
+    await db.batch(seeds)
+  } else {
+    // Every table a case's seeding or its request can write is emptied as
+    // the case starts, not as it ends, so a case that throws leaves the next
+    // nothing, and in one batch with the seeding. Deleting every user deletes
+    // all that is theirs too, their sessions, accounts, companies, contacts,
+    // deals and activities, by each table's ON DELETE CASCADE; the other two
+    // tables have no owner. Three deletes rather than nine, since Miniflare
+    // prepares each statement in a call of its own, and those calls take
+    // longer than the batch does.
+    await db.batch([db.delete(verification), db.delete(rateLimit), db.delete(user), ...seeds])
+  }
 
   return { bindings, db }
 }
@@ -260,7 +283,9 @@ const reached = { cases: 0, rendered: 0, created: 0, changed: 0, deleted: 0 }
 
 test('any request keeps the rules, and the CRM’s forms reach their actions', async () => {
   await fuzz(requests, async (sent) => {
-    const result = await exchange(sent, await seeded())
+    shared ??= await databases.fresh()
+
+    const result = await exchange(sent, await seeded(shared))
 
     if (result === undefined) return undefined
 
