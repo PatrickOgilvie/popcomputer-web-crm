@@ -137,12 +137,6 @@ a terminal, until stopped; requests to a preview's address don't show there.
 To undo a deploy, `bun run rollback` puts the one before back, without asking
 when there's no terminal; the database keeps its migrations.
 
-`.github/workflows/check.yml` runs `bun run check` on GitHub, and
-`.github/workflows/deploy.yml` runs `bun run deploy` for each push to `main`
-once the repository has the `CLOUDFLARE_API_TOKEN` and
-`CLOUDFLARE_ACCOUNT_ID` secrets; the README's "Deploying from GitHub" says
-how the user adds them.
-
 ## The fence
 
 The checks below hold whether or not a paragraph is read:
@@ -177,9 +171,8 @@ The checks below hold whether or not a paragraph is read:
   debt; edit the documentation and this file, except this section; commit
   locally once the gate passes.
 - **Needs the user's sign-off:** a deploy (`bun run deploy`, `bun run
-  preview`, `bun run rollback`), and a push to `main`, which
-  `.github/workflows/deploy.yml` deploys; the live database (`bun run
-  db:migrate`, any `--remote` read or write); secrets (`bun run secret`);
+  preview`, `bun run rollback`), and a push to `main`; the live database
+  (`bun run db:migrate`, any `--remote` read or write); secrets (`bun run secret`);
   deleting local data (`bun run db:reset`, `bun run db:seed`); loosening
   `oxlint.config.ts` or raising the debt count; changing the commit gate or
   the agent's hooks; and widening access: who may load a record (a binding
